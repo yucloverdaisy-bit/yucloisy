@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>개인 메모장</title>
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-2: #F3EFE8;
+      --border: #E5DEC9;
+      --text: #1F1C18;
+      --text-muted: #787166;
+      --accent: #C26A1B;
+      --accent-soft: #FDF1E4;
+      --ok: #15803D;
+      --ok-soft: #DCFCE7;
+      --danger: #C53030;
+      --shadow: 0 2px 10px rgba(31, 28, 24, 0.05);
+      --radius: 14px;
+      --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #171513;
+        --surface: #211E1B;
+        --surface-2: #2A2622;
+        --border: #38332D;
+        --text: #F2EDE4;
+        --text-muted: #9E9589;
+        --accent: #E59246;
+        --accent-soft: #35271A;
+        --ok: #4ADE80;
+        --ok-soft: #143321;
+        --danger: #F56565;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      white-space: nowrap;
+    }
+
+    .sync-pill.offline {
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .sync-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      padding: 0;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-primary:active { opacity: 0.85; }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 10px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:active { opacity: 0.75; }
+
+    /* Main Split Layout */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Sidebar / List View */
+    .sidebar {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .search-wrap {
+      padding: 12px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 34px 9px 36px;
+      font-size: 14px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--accent); }
+
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      color: var(--text-muted);
+      font-size: 16px;
+      display: none;
+      padding: 4px;
+    }
+
+    .search-clear.visible { display: block; }
+
+    .cat-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      min-width: 0;
+      align-items: center;
+    }
+
+    .cat-strip::-webkit-scrollbar { display: none; }
+
+    .cat-chip {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .cat-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .cat-chip.manage {
+      border-style: dashed;
+      color: var(--text-muted);
+    }
+
+    .cat-count {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      opacity: 0.75;
+    }
+
+    .memo-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .memo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      text-align: left;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .memo-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .memo-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .memo-card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .memo-pin {
+      color: var(--accent);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .memo-card-preview {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .memo-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .memo-tag {
+      background: var(--surface-2);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Editor Pane */
+    .editor-pane {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--surface);
+    }
+
+    .editor-pane.open { display: flex; }
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .editor-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+    }
+
+    .save-status {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .editor-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cat-select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .btn-icon {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-icon.pinned {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-icon.danger { color: var(--danger); }
+
+    .btn-icon.confirming {
+      background: var(--danger);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .editor-body-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 16px 18px 20px;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .title-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      outline: none;
+      padding: 2px 0;
+    }
+
+    .title-input::placeholder { color: var(--text-muted); opacity: 0.6; }
+
+    .editor-meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .content-textarea {
+      flex: 1;
+      width: 100%;
+      min-height: 260px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.7;
+      resize: none;
+      outline: none;
+    }
+
+    .content-textarea::placeholder { color: var(--text-muted); opacity: 0.55; }
+
+    .editor-empty {
+      flex: 1;
+      display: none;
+      place-items: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      text-align: center;
+      padding: 32px;
+      background: var(--surface);
+    }
+
+    /* Category Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      place-items: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .cat-add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .cat-add-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 14px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .cat-add-input:focus { border-color: var(--accent); }
+
+    .cat-manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .cat-manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border-radius: 9px;
+      font-size: 13px;
+    }
+
+    .cat-del-btn {
+      font-size: 12px;
+      color: var(--danger);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 70;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 767px) {
+      .workspace.editing .sidebar { display: none; }
+      .workspace:not(.editing) .editor-pane { display: none; }
+    }
+
+    @media (min-width: 768px) {
+      .app {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+      }
+      .sidebar {
+        width: 340px;
+        flex-shrink: 0;
+      }
+      .btn-back { display: none; }
+      .editor-pane.open { display: flex; }
+      .editor-pane:not(.open) + .editor-empty { display: grid; }
+      .editor-body-wrap { padding: 24px 32px; }
+      .title-input { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-title">개인 메모장</span>
+            <span class="brand-sub" id="totalCount">0</span>
+            <span class="sync-pill" id="syncPill"><span class="sync-dot"></span><span id="syncText">연결됨</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-ghost" id="refreshBtn" title="새로고침">↻</button>
+        <button class="btn-ghost" id="exportAllBtn" title="전체 메모 텍스트로 내보내기">내보내기</button>
+        <button class="btn-primary" id="newMemoBtn">+ 새 메모</button>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace">
+      <aside class="sidebar">
+        <div class="search-wrap">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" class="search-input" id="searchInput" placeholder="제목·내용 검색..." />
+            <button class="search-clear" id="searchClear" aria-label="검색어 지우기">×</button>
+          </div>
+          <div class="cat-strip" id="catStrip"></div>
+        </div>
+
+        <div class="memo-list" id="memoList"></div>
+      </aside>
+
+      <main class="editor-pane" id="editorPane">
+        <div class="editor-toolbar">
+          <div class="editor-left">
+            <button class="btn-back" id="backBtn">← 목록</button>
+            <span class="save-status" id="saveStatus">저장됨</span>
+          </div>
+          <div class="editor-tools">
+            <select class="cat-select" id="catSelect" aria-label="카테고리"></select>
+            <button class="btn-icon" id="pinBtn" title="상단 고정">고정</button>
+            <button class="btn-icon" id="selectAllBtn" title="본문 전체 선택">전체 선택</button>
+            <button class="btn-icon danger" id="deleteBtn" title="메모 삭제">삭제</button>
+          </div>
+        </div>
+
+        <div class="editor-body-wrap">
+          <input type="text" class="title-input" id="titleInput" placeholder="메모 제목을 입력하세요" />
+          <div class="editor-meta-line">
+            <span id="metaTime">-</span>
+            <span id="metaChars">0자</span>
+          </div>
+          <textarea class="content-textarea" id="bodyInput" placeholder="폰과 PC에서 함께 볼 내용, 링크, 텍스트를 자유롭게 적어 두세요.&#10;적는 즉시 폰·PC에 자동으로 저장됩니다."></textarea>
+        </div>
+      </main>
+
+      <div class="editor-empty" id="editorEmpty">
+        <div>
+          <p style="margin:0 0 12px;">왼쪽에서 메모를 선택하거나 새 메모를 만들어 보세요.</p>
+          <button class="btn-primary" id="emptyNewBtn">+ 새 메모 만들기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Manage Modal -->
+  <div class="modal-backdrop" id="catModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div class="modal-title">카테고리 관리</div>
+        <button class="btn-ghost" id="closeCatModal">닫기</button>
+      </div>
+      <div class="cat-add-row">
+        <input type="text" class="cat-add-input" id="newCatInput" placeholder="새 카테고리 이름 (예: 블로그)" maxlength="16" />
+        <button class="btn-primary" id="addCatBtn">추가</button>
+      </div>
+      <div class="cat-manage-list" id="catManageList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const RTDB_BASE = "https://pickle-office-sia-8419-default-rtdb.asia-southeast1.firebasedatabase.app/office/sia_memo_v1";
+      const DEFAULT_CATEGORIES = ["링크·공유", "계정·정보", "아이디어", "할일", "일상·메모"];
+      const IS_MINIAPP_BACKEND = !location.hostname.endsWith("github.io") && location.protocol !== "file:";
+
+      let memos = [];
+      let categories = [...DEFAULT_CATEGORIES];
+      let activeId = null;
+      let currentCat = "전체";
+      let searchQuery = "";
+      let saveTimer = null;
+      let lastEditAt = 0;
+      let deleteConfirmTimer = null;
+      let isConfirmingDelete = false;
+
+      const workspace = document.getElementById("workspace");
+      const memoListEl = document.getElementById("memoList");
+      const totalCountEl = document.getElementById("totalCount");
+      const syncPill = document.getElementById("syncPill");
+      const syncText = document.getElementById("syncText");
+      const searchInput = document.getElementById("searchInput");
+      const searchClear = document.getElementById("searchClear");
+      const catStrip = document.getElementById("catStrip");
+
+      const editorPane = document.getElementById("editorPane");
+      const titleInput = document.getElementById("titleInput");
+      const bodyInput = document.getElementById("bodyInput");
+      const catSelect = document.getElementById("catSelect");
+      const pinBtn = document.getElementById("pinBtn");
+      const selectAllBtn = document.getElementById("selectAllBtn");
+      const deleteBtn = document.getElementById("deleteBtn");
+      const backBtn = document.getElementById("backBtn");
+      const saveStatus = document.getElementById("saveStatus");
+      const metaTime = document.getElementById("metaTime");
+      const metaChars = document.getElementById("metaChars");
+
+      const catModal = document.getElementById("catModal");
+      const newCatInput = document.getElementById("newCatInput");
+      const catManageList = document.getElementById("catManageList");
+      const toastEl = document.getElementById("toast");
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+      }
+
+      function setSyncState(ok, label) {
+        syncPill.classList.toggle("offline", !ok);
+        syncText.textContent = label || (ok ? "실시간" : "오프라인");
+      }
+
+      function formatTime(ts) {
+        if (!ts) return "-";
+        const d = new Date(ts);
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function sortMemos() {
+        memos.sort((a, b) => {
+          if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+      }
+
+      // API Layer (works both in Pickle Mini-App backend and GitHub Pages direct RTDB)
+      async function apiSync() {
+        if (IS_MINIAPP_BACKEND) {
+          const res = await fetch("api/sync");
+          if (!res.ok) throw new Error("sync failed");
+          return await res.json();
+        } else {
+          const res = await fetch(RTDB_BASE + ".json");
+          if (!res.ok) throw new Error("rtdb failed");
+          const raw = (await res.json()) || {};
+          const rawMemos = raw.memos || {};
+          const list = Object.values(rawMemos).filter((m) => m && m.id);
+          const cats = Array.isArray(raw.categories) && raw.categories.length ? raw.categories : [...DEFAULT_CATEGORIES];
+          return { ok: true, memos: list, categories: cats };
+        }
+      }
+
+      async function apiSaveMemo(memo) {
+        if (IS_MINIAPP_BACKEND) {
+          const res = await fetch("api/memo/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(memo),
+          });
+          return res.ok;
+        } else {
+          const res = await fetch(`${RTDB_BASE}/memos/${encodeURIComponent(memo.id)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(memo),
+          });
+          return res.ok;
+        }
+      }
+
+      async function apiDeleteMemo(id) {
+        if (IS_MINIAPP_BACKEND) {
+          const res = await fetch("api/memo/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id }),
+          });
+          return res.ok;
+        } else {
+          const res = await fetch(`${RTDB_BASE}/memos/${encodeURIComponent(id)}.json`, {
+            method: "DELETE",
+          });
+          return res.ok;
+        }
+      }
+
+      async function apiSaveCategories(cats) {
+        if (IS_MINIAPP_BACKEND) {
+          const res = await fetch("api/categories/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ categories: cats }),
+          });
+          return res.ok;
+        } else {
+          const res = await fetch(`${RTDB_BASE}/categories.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(cats),
+          });
+          return res.ok;
+        }
+      }
+
+      // Migrate any legacy localStorage memo_ items once
+      async function migrateLegacyLocal() {
+        const legacy = [];
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("memo_")) {
+              const raw = localStorage.getItem(k);
+              if (raw) {
+                try {
+                  const obj = JSON.parse(raw);
+                  if (obj && obj.id) legacy.push({ key: k, memo: obj });
+                } catch (e) {}
+              }
+            }
+          }
+        } catch (e) {}
+        if (!legacy.length) return;
+        for (const item of legacy) {
+          if (!memos.some((m) => m.id === item.memo.id)) {
+            memos.push(item.memo);
+            await apiSaveMemo(item.memo);
+          }
+          try { localStorage.removeItem(item.key); } catch (e) {}
+        }
+        sortMemos();
+      }
+
+      function renderCategories() {
+        const counts = { "전체": memos.length };
+        categories.forEach((c) => { counts[c] = 0; });
+        memos.forEach((m) => {
+          const c = m.category || "일상·메모";
+          counts[c] = (counts[c] || 0) + 1;
+        });
+
+        catStrip.innerHTML = "";
+        const allChips = ["전체", ...categories];
+        allChips.forEach((cat) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cat-chip" + (currentCat === cat ? " active" : "");
+          btn.innerHTML = `${escapeHtml(cat)} <span class="cat-count">${counts[cat] || 0}</span>`;
+          btn.addEventListener("click", () => {
+            currentCat = cat;
+            renderCategories();
+            renderList();
+          });
+          catStrip.appendChild(btn);
+        });
+
+        const manageBtn = document.createElement("button");
+        manageBtn.type = "button";
+        manageBtn.className = "cat-chip manage";
+        manageBtn.textContent = "⚙️ 관리";
+        manageBtn.addEventListener("click", openCatModal);
+        catStrip.appendChild(manageBtn);
+
+        // Update editor select options
+        const prevVal = catSelect.value;
+        catSelect.innerHTML = "";
+        categories.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          opt.textContent = c;
+          catSelect.appendChild(opt);
+        });
+        if (categories.includes(prevVal)) {
+          catSelect.value = prevVal;
+        }
+      }
+
+      function getFilteredMemos() {
+        const q = searchQuery.trim().toLowerCase();
+        return memos.filter((m) => {
+          if (currentCat !== "전체" && (m.category || "일상·메모") !== currentCat) return false;
+          if (!q) return true;
+          return (m.title || "").toLowerCase().includes(q) || (m.body || "").toLowerCase().includes(q);
+        });
+      }
+
+      function renderList() {
+        totalCountEl.textContent = String(memos.length);
+        const filtered = getFilteredMemos();
+        memoListEl.innerHTML = "";
+
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          if (memos.length === 0) {
+            empty.innerHTML = `
+              <div>아직 저장된 메모가 없어요.<br>폰에서 적어두고 PC에서 그대로 열어볼 수 있어요.</div>
+              <button class="btn-primary" id="listEmptyNewBtn">+ 첫 메모 작성하기</button>
+            `;
+            memoListEl.appendChild(empty);
+            const btn = document.getElementById("listEmptyNewBtn");
+            if (btn) btn.addEventListener("click", createMemo);
+          } else {
+            empty.textContent = "이 카테고리나 검색어에 맞는 메모가 없어요.";
+            memoListEl.appendChild(empty);
+          }
+          return;
+        }
+
+        filtered.forEach((m) => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "memo-card" + (m.id === activeId ? " active" : "");
+
+          const titleText = (m.title || "").trim() || "제목 없음";
+          const previewText = (m.body || "").trim() || "내용 없음";
+
+          card.innerHTML = `
+            <div class="memo-card-top">
+              <div class="memo-card-title">${escapeHtml(titleText)}</div>
+              ${m.pinned ? '<span class="memo-pin">📌 고정</span>' : ""}
+            </div>
+            <div class="memo-card-preview">${escapeHtml(previewText)}</div>
+            <div class="memo-card-meta">
+              <span class="memo-tag">${escapeHtml(m.category || "일상·메모")}</span>
+              <span>${formatTime(m.updatedAt)}</span>
+            </div>
+          `;
+          card.addEventListener("click", () => openMemo(m.id));
+          memoListEl.appendChild(card);
+        });
+      }
+
+      function resetDeleteConfirm() {
+        isConfirmingDelete = false;
+        clearTimeout(deleteConfirmTimer);
+        deleteBtn.textContent = "삭제";
+        deleteBtn.classList.remove("confirming");
+      }
+
+      function openMemo(id) {
+        const m = memos.find((x) => x.id === id);
+        if (!m) return;
+        activeId = id;
+        try { sessionStorage.setItem("memo_active_id", id); } catch (e) {}
+
+        resetDeleteConfirm();
+        editorPane.classList.add("open");
+        workspace.classList.add("editing");
+
+        titleInput.value = m.title || "";
+        bodyInput.value = m.body || "";
+        const cat = categories.includes(m.category) ? m.category : (categories[0] || "일상·메모");
+        catSelect.value = cat;
+        pinBtn.classList.toggle("pinned", !!m.pinned);
+        pinBtn.textContent = m.pinned ? "📌 고정됨" : "고정";
+        metaTime.textContent = "수정 " + formatTime(m.updatedAt);
+        metaChars.textContent = (m.body || "").length + "자";
+        saveStatus.textContent = "저장됨";
+
+        renderList();
+      }
+
+      async function createMemo() {
+        const now = Date.now();
+        const id = String(now) + "_" + Math.random().toString(36).slice(2, 6);
+        const cat = currentCat !== "전체" ? currentCat : (categories[0] || "일상·메모");
+        const memo = {
+          id,
+          title: "",
+          body: "",
+          category: cat,
+          pinned: false,
+          updatedAt: now
+        };
+        memos.unshift(memo);
+        renderCategories();
+        openMemo(id);
+        setTimeout(() => titleInput.focus(), 50);
+        const ok = await apiSaveMemo(memo);
+        setSyncState(ok, ok ? "실시간" : "오프라인");
+      }
+
+      async function commitActiveMemo() {
+        if (!activeId) return;
+        const m = memos.find((x) => x.id === activeId);
+        if (!m) return;
+        m.title = titleInput.value;
+        m.body = bodyInput.value;
+        m.category = catSelect.value;
+        m.updatedAt = Date.now();
+
+        sortMemos();
+        metaTime.textContent = "수정 " + formatTime(m.updatedAt);
+        metaChars.textContent = m.body.length + "자";
+        renderCategories();
+        renderList();
+
+        saveStatus.textContent = "동기화 중...";
+        const ok = await apiSaveMemo(m);
+        saveStatus.textContent = ok ? "저장됨" : "저장 오류";
+        setSyncState(ok, ok ? "실시간" : "오프라인");
+      }
+
+      function scheduleSave() {
+        lastEditAt = Date.now();
+        saveStatus.textContent = "저장 중...";
+        metaChars.textContent = bodyInput.value.length + "자";
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(commitActiveMemo, 400);
+      }
+
+      titleInput.addEventListener("input", scheduleSave);
+      bodyInput.addEventListener("input", scheduleSave);
+      catSelect.addEventListener("change", commitActiveMemo);
+
+      pinBtn.addEventListener("click", async () => {
+        if (!activeId) return;
+        const m = memos.find((x) => x.id === activeId);
+        if (!m) return;
+        m.pinned = !m.pinned;
+        m.updatedAt = Date.now();
+        pinBtn.classList.toggle("pinned", !!m.pinned);
+        pinBtn.textContent = m.pinned ? "📌 고정됨" : "고정";
+        sortMemos();
+        renderList();
+        const ok = await apiSaveMemo(m);
+        setSyncState(ok, ok ? "실시간" : "오프라인");
+        showToast(m.pinned ? "상단에 고정했어요" : "고정을 해제했어요");
+      });
+
+      selectAllBtn.addEventListener("click", () => {
+        if (!bodyInput.value.trim()) {
+          showToast("선택할 내용이 없어요");
+          return;
+        }
+        bodyInput.focus();
+        bodyInput.setSelectionRange(0, bodyInput.value.length);
+        showToast("본문을 전체 선택했어요");
+      });
+
+      deleteBtn.addEventListener("click", async () => {
+        if (!activeId) return;
+        if (!isConfirmingDelete) {
+          isConfirmingDelete = true;
+          deleteBtn.textContent = "정말 삭제?";
+          deleteBtn.classList.add("confirming");
+          deleteConfirmTimer = setTimeout(resetDeleteConfirm, 3000);
+          return;
+        }
+        const targetId = activeId;
+        resetDeleteConfirm();
+        memos = memos.filter((x) => x.id !== targetId);
+        activeId = null;
+        try { sessionStorage.removeItem("memo_active_id"); } catch (e) {}
+        editorPane.classList.remove("open");
+        workspace.classList.remove("editing");
+        renderCategories();
+        renderList();
+        const ok = await apiDeleteMemo(targetId);
+        setSyncState(ok, ok ? "실시간" : "오프라인");
+        showToast("메모를 삭제했어요");
+      });
+
+      backBtn.addEventListener("click", () => {
+        clearTimeout(saveTimer);
+        commitActiveMemo();
+        workspace.classList.remove("editing");
+        resetDeleteConfirm();
+      });
+
+      searchInput.addEventListener("input", () => {
+        searchQuery = searchInput.value;
+        searchClear.classList.toggle("visible", searchQuery.length > 0);
+        renderList();
+      });
+
+      searchClear.addEventListener("click", () => {
+        searchInput.value = "";
+        searchQuery = "";
+        searchClear.classList.remove("visible");
+        renderList();
+      });
+
+      // Category Management Modal
+      function renderCatModal() {
+        catManageList.innerHTML = "";
+        categories.forEach((cat) => {
+          const row = document.createElement("div");
+          row.className = "cat-manage-item";
+          const count = memos.filter((m) => m.category === cat).length;
+          row.innerHTML = `<span>${escapeHtml(cat)} <small style="color:var(--text-muted)">(${count})</small></span>`;
+          if (categories.length > 1) {
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "cat-del-btn";
+            del.textContent = "삭제";
+            del.addEventListener("click", async () => {
+              const fallback = categories.find((x) => x !== cat) || "일상·메모";
+              categories = categories.filter((x) => x !== cat);
+              if (currentCat === cat) currentCat = "전체";
+              for (const m of memos) {
+                if (m.category === cat) {
+                  m.category = fallback;
+                  await apiSaveMemo(m);
+                }
+              }
+              await apiSaveCategories(categories);
+              renderCategories();
+              renderList();
+              renderCatModal();
+              showToast(`'${cat}' 카테고리를 삭제했어요`);
+            });
+            row.appendChild(del);
+          }
+          catManageList.appendChild(row);
+        });
+      }
+
+      function openCatModal() {
+        renderCatModal();
+        catModal.classList.add("open");
+      }
+
+      document.getElementById("closeCatModal").addEventListener("click", () => {
+        catModal.classList.remove("open");
+      });
+
+      catModal.addEventListener("click", (e) => {
+        if (e.target === catModal) catModal.classList.remove("open");
+      });
+
+      async function addCategory() {
+        const name = newCatInput.value.trim();
+        if (!name || name === "전체") return;
+        if (categories.includes(name)) {
+          showToast("이미 있는 카테고리예요");
+          return;
+        }
+        categories.push(name);
+        newCatInput.value = "";
+        await apiSaveCategories(categories);
+        renderCategories();
+        renderCatModal();
+        showToast(`'${name}' 추가했어요`);
+      }
+
+      document.getElementById("addCatBtn").addEventListener("click", addCategory);
+      newCatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addCategory();
+      });
+
+      document.getElementById("newMemoBtn").addEventListener("click", createMemo);
+      document.getElementById("emptyNewBtn").addEventListener("click", createMemo);
+
+      document.getElementById("exportAllBtn").addEventListener("click", () => {
+        if (memos.length === 0) {
+          showToast("내보낼 메모가 없어요");
+          return;
+        }
+        const lines = memos.map((m) => {
+          const t = (m.title || "").trim() || "제목 없음";
+          return `# ${t}\n[${m.category || "일상·메모"}] · ${formatTime(m.updatedAt)}\n\n${m.body || ""}\n\n${"─".repeat(30)}\n`;
+        });
+        const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "개인_메모장_백업.txt";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("텍스트 파일로 내보냈어요");
+      });
+
+      // Background Sync
+      async function pullLatest(manual) {
+        if (Date.now() - lastEditAt < 2000 && !manual) return;
+        try {
+          const res = await apiSync();
+          if (!res || !res.ok) {
+            setSyncState(false, "연결 안 됨");
+            return;
+          }
+          setSyncState(true, "실시간");
+          if (Array.isArray(res.categories) && res.categories.length) {
+            categories = res.categories;
+          }
+          if (Array.isArray(res.memos)) {
+            const editingNow = Date.now() - lastEditAt < 2500;
+            if (!editingNow) {
+              memos = res.memos;
+              sortMemos();
+              renderCategories();
+              renderList();
+              if (activeId) {
+                const cur = memos.find((x) => x.id === activeId);
+                if (cur && (titleInput.value !== (cur.title || "") || bodyInput.value !== (cur.body || ""))) {
+                  titleInput.value = cur.title || "";
+                  bodyInput.value = cur.body || "";
+                  metaTime.textContent = "수정 " + formatTime(cur.updatedAt);
+                  metaChars.textContent = (cur.body || "").length + "자";
+                }
+              }
+            }
+          }
+          if (manual) showToast("최신 메모를 불러왔어요");
+        } catch (e) {
+          setSyncState(false, "연결 지연");
+        }
+      }
+
+      document.getElementById("refreshBtn").addEventListener("click", () => pullLatest(true));
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") pullLatest(false);
+      });
+      setInterval(() => pullLatest(false), 5000);
+
+      // Init
+      (async function init() {
+        const initData = window.initialData;
+        if (initData && Array.isArray(initData.memos)) {
+          memos = initData.memos;
+          if (Array.isArray(initData.categories) && initData.categories.length) {
+            categories = initData.categories;
+          }
+          setSyncState(!!initData.connected, initData.connected ? "실시간" : "오프라인");
+        } else {
+          await pullLatest(false);
+        }
+
+        await migrateLegacyLocal();
+        sortMemos();
+        renderCategories();
+        renderList();
+
+        try {
+          const lastId = sessionStorage.getItem("memo_active_id");
+          if (lastId && memos.some((m) => m.id === lastId)) {
+            openMemo(lastId);
+          } else if (window.innerWidth >= 768 && memos.length > 0) {
+            openMemo(memos[0].id);
+          }
+        } catch (e) {}
+      })();
+    })();
+  </script>
+</body>
+</html>
